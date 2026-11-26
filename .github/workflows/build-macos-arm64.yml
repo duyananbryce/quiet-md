@@ -1,0 +1,47 @@
+name: Build macOS ARM64 (S3 Sync)
+
+on:
+  push:
+    branches: [main, feat/s3-sync]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-macos-arm64:
+    name: Build & Package macOS ARM64
+    runs-on: macos-15
+    timeout-minutes: 60
+    env:
+      MACOSX_DEPLOYMENT_TARGET: "13.0"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Apply S3 sync wiring
+        run: python3 scripts/apply_s3_sync.py
+
+      - name: Install Rust clippy component
+        run: rustup component add clippy
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          cache-on-failure: true
+          env-vars: MACOSX_DEPLOYMENT_TARGET
+
+      - name: Test fdl_core (including S3 sync & SQLite snapshot)
+        run: cargo test -p fdl_core --locked
+
+      - name: Package Apple Silicon (.dmg & .zip)
+        env:
+          SIGNING_IDENTITY: '-'
+        run: scripts/release.sh
+
+      - name: Upload macOS ARM64 artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: quiet-md-s3-sync-macos-arm64
+          path: |
+            dist-release.*/quiet-md-*-macos-arm64-unsigned.dmg
+            dist-release.*/quiet-md-*-macos-arm64-unsigned.zip
+          retention-days: 14
