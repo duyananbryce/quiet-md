@@ -11,7 +11,7 @@ permissions:
 jobs:
   build-macos-arm64:
     name: Build & Package macOS ARM64
-    runs-on: macos-15
+    runs-on: macos-latest
     timeout-minutes: 60
     env:
       MACOSX_DEPLOYMENT_TARGET: "13.0"
